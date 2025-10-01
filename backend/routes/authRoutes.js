@@ -8,7 +8,10 @@ const authController = require('../controllers/authController');
 // ================================
 
 // Login do usuário
-// URL final: POST http://localhost:3000/api/auth/login
 router.post('/login', authController.login);
+
+// Recuperar senha
+router.post('/forgot-password', authController.forgotPassword);
+router.post('/reset-password/:token', authController.resetPassword);
 
 module.exports = router;
