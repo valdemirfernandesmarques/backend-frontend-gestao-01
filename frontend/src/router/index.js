@@ -1,17 +1,18 @@
-// frontend/src/router/index.js
+// src/router/index.js (COMPLETO E CORRIGIDO)
+
 import { createRouter, createWebHistory } from 'vue-router'
 
 // Layouts
 import AdminEscolaLayout from '../layouts/AdminEscolaLayout.vue'
 import SuperAdminLayout from '../layouts/SuperAdminLayout.vue'
 
-// Views
+// Views principais
 import Login from '../views/Login.vue'
 import RecuperarSenha from '../views/RecuperarSenha.vue'
 import ResetSenha from '../views/ResetSenha.vue'
 
-// ADMIN_ESCOLA
-import Escola from '../views/Escola.vue'
+// Views de Conteúdo
+import AdminEscolaDashboard from '../views/AdminEscolaDashboard.vue' // Import correto
 import Alunos from '../views/Alunos.vue'
 import Professor from '../views/Professor.vue'
 import Turma from '../views/Turma.vue'
@@ -27,68 +28,73 @@ import Relatorio from '../views/Relatorio.vue'
 import Estoque from '../views/Estoque.vue'
 import Funcionarios from '../views/Funcionarios.vue'
 import Comissao from '../views/Comissao.vue'
-
-// SUPER_ADMIN
 import IsencaoTaxa from '../views/IsencaoTaxa.vue'
 
 // Auth Guard
-import { authGuard } from '../auth/authGuard.js'
+import { authGuard } from './authGuard.js'
 
 const routes = [
-  {
-    path: '/login',
-    name: 'Login',
-    component: Login
-  },
-  {
-    path: '/recuperar-senha',
-    name: 'RecuperarSenha',
-    component: RecuperarSenha
-  },
-  {
-    path: '/reset-password/:token',
-    name: 'ResetSenha',
-    component: ResetSenha
-  },
-  // Rotas ADMIN_ESCOLA
+  // 🔹 Rotas Públicas
+  { path: '/', redirect: '/login' },
+  { path: '/login', name: 'Login', component: Login },
+  { path: '/recuperar-senha', name: 'RecuperarSenha', component: RecuperarSenha },
+  { path: '/reset-password/:token', name: 'ResetSenha', component: ResetSenha },
+
+  // 🔹 Rotas ADMIN_ESCOLA
   {
     path: '/escola',
     component: AdminEscolaLayout,
     beforeEnter: authGuard,
     children: [
-      { path: '', component: Escola },
-      { path: 'alunos', component: Alunos },
-      { path: 'professores', component: Professor },
-      { path: 'turmas', component: Turma },
-      { path: 'professor-modalidade', component: ProfessorModalidade },
-      { path: 'matriculas', component: Matricula },
-      { path: 'mensalidades', component: Mensalidade },
-      { path: 'modalidades', component: Modalidade },
-      { path: 'pagamentos', component: Pagamentos },
-      { path: 'produtos', component: Produtos },
-      { path: 'vendas', component: Venda },
-      { path: 'venda-itens', component: VendaItem },
-      { path: 'relatorios', component: Relatorio },
-      { path: 'estoque', component: Estoque },
-      { path: 'funcionarios', component: Funcionarios },
-      { path: 'comissao', component: Comissao }
+      // 👇 ROTA PRINCIPAL CORRIGIDA AQUI
+      { path: '', name: 'EscolaDashboard', component: AdminEscolaDashboard },
+      { path: 'alunos', name: 'EscolaAlunos', component: Alunos },
+      { path: 'professores', name: 'EscolaProfessores', component: Professor },
+      { path: 'turmas', name: 'EscolaTurmas', component: Turma },
+      { path: 'professor-modalidade', name: 'EscolaProfessorModalidade', component: ProfessorModalidade },
+      { path: 'matriculas', name: 'EscolaMatriculas', component: Matricula },
+      { path: 'mensalidades', name: 'EscolaMensalidades', component: Mensalidade },
+      { path: 'modalidades', name: 'EscolaModalidades', component: Modalidade },
+      { path: 'pagamentos', name: 'EscolaPagamentos', component: Pagamentos },
+      { path: 'produtos', name: 'EscolaProdutos', component: Produtos },
+      { path: 'vendas', name: 'EscolaVendas', component: Venda },
+      { path: 'venda-itens', name: 'EscolaVendaItens', component: VendaItem },
+      { path: 'relatorios', name: 'EscolaRelatorios', component: Relatorio },
+      { path: 'estoque', name: 'EscolaEstoque', component: Estoque },
+      { path: 'funcionarios', name: 'EscolaFuncionarios', component: Funcionarios },
+      { path: 'comissao', name: 'EscolaComissao', component: Comissao }
     ]
   },
-  // Rotas SUPER_ADMIN
+
+  // 🔹 Rotas SUPER_ADMIN
   {
     path: '/super',
     component: SuperAdminLayout,
-    beforeEnter: authGuard,
+    beforeEnter: (to, from, next) => {
+      const token = localStorage.getItem('token')
+      const role = localStorage.getItem('role')
+
+      if (!token) {
+        next('/login')
+      } else if (role !== 'SUPER_ADMIN') {
+        next('/escola')
+      } else {
+        next()
+      }
+    },
     children: [
-      { path: '', redirect: '/super/isencao-taxa' },
-      { path: 'isencao-taxa', component: IsencaoTaxa },
-      // Futuras rotas do SUPER_ADMIN
-      // { path: 'escolas', component: SuperAdminEscolas },
-      // { path: 'usuarios', component: SuperAdminUsuarios },
-      // { path: 'modalidades', component: SuperAdminModalidades },
-      // { path: 'relatorios', component: SuperAdminRelatorios },
+      { path: '', redirect: '/super/dashboard' },
+      { path: 'dashboard', name: 'SuperAdminDashboard', component: IsencaoTaxa },
+      { path: 'alunos', name: 'SuperAdminAlunos', component: Alunos },
+      { path: 'turmas', name: 'SuperAdminTurmas', component: Turma },
+      { path: 'financeiro', name: 'SuperAdminFinanceiro', component: Pagamentos },
+      { path: 'professores', name: 'SuperAdminProfessores', component: Professor },
+      { path: 'comunicacao', name: 'SuperAdminComunicacao', component: Venda },
+      { path: 'relatorios', name: 'SuperAdminRelatorios', component: Relatorio }
     ]
   },
+
+  // 🔹 Rota fallback
   {
     path: '/:pathMatch(.*)*',
     redirect: '/login'

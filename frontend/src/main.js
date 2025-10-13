@@ -1,11 +1,11 @@
-import { createApp } from 'vue';
-import App from './App.vue';
-import router from './router';
-import { createPinia } from 'pinia';
+// frontend/src/main.js (CORRIGIDO)
 
-const app = createApp(App);
+import { createApp } from 'vue'
+import App from './App.vue'
+import router from './router'
+import './assets/style.css' // 👈 LINHA ADICIONADA PARA IMPORTAR O CSS GLOBAL
 
-app.use(createPinia());
-app.use(router);
+const app = createApp(App)
 
-app.mount('#app');
+app.use(router)
+app.mount('#app')

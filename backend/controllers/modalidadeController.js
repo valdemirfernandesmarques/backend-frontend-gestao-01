@@ -1,28 +1,39 @@
+// arquivo: backend/src/controllers/modalidadeController.js (CORRIGIDO)
+
 const db = require('../models');
 
 // Criar modalidade
 const criarModalidade = async (req, res) => {
     try {
-        const { nome, valorMensalidade, precoAula } = req.body;
+        // Campos corretos esperados do frontend
+        const { nome, descricao, precoAula, escolaId } = req.body;
 
-        // Validação dos campos obrigatórios
-        if (!nome || !valorMensalidade || precoAula === undefined || precoAula === null) {
+        // Validação CORRIGIDA dos campos obrigatórios
+        if (!nome || precoAula === undefined || precoAula === null) {
             return res.status(400).json({
-                error: 'Todos os campos (nome, valorMensalidade, precoAula) são obrigatórios.'
+                error: 'Os campos nome e precoAula são obrigatórios.'
             });
         }
 
-        // Criação da modalidade
+        if (!escolaId) {
+            return res.status(400).json({
+                error: 'A identificação da escola (escolaId) é obrigatória.'
+            });
+        }
+
+        // Criação da modalidade com os campos corretos
         const modalidade = await db.Modalidade.create({
             nome,
-            valorMensalidade,
-            precoAula
+            descricao, // Opcional
+            precoAula,
+            escolaId // Associando à escola
         });
 
         res.status(201).json({
             message: 'Modalidade criada com sucesso!',
             modalidade
         });
+
     } catch (error) {
         console.error('Erro ao criar modalidade:', error);
         if (error.name === 'SequelizeValidationError') {
@@ -31,7 +42,6 @@ const criarModalidade = async (req, res) => {
                 details: error.errors.map(e => e.message)
             });
         }
-
         res.status(500).json({
             error: 'Erro ao criar modalidade',
             details: error.message
@@ -71,14 +81,15 @@ const obterModalidade = async (req, res) => {
 const atualizarModalidade = async (req, res) => {
     try {
         const { id } = req.params;
-        const { nome, valorMensalidade, precoAula } = req.body;
+        // Campos corretos para atualização
+        const { nome, descricao, precoAula } = req.body;
 
         const modalidade = await db.Modalidade.findByPk(id);
         if (!modalidade) {
             return res.status(404).json({ error: 'Modalidade não encontrada.' });
         }
 
-        await modalidade.update({ nome, valorMensalidade, precoAula });
+        await modalidade.update({ nome, descricao, precoAula });
 
         res.json({
             message: 'Modalidade atualizada com sucesso!',

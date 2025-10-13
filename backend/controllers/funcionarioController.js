@@ -1,13 +1,14 @@
+// backend/controllers/funcionarioController.js
 const db = require('../models');
 
 // Criar um novo funcionário
 exports.criarFuncionario = async (req, res) => {
   try {
-    const { nomeCompleto, nomeSocial } = req.body;
+    const { nomeCompleto, nomeSocial, escolaId, dataNascimento, nacionalidade, naturalidade, estadoCivil, genero, cpf, rg, telefone, email, endereco, cargo, departamento, dataAdmissao, salario } = req.body;
+
     let escolaIdFinal;
 
     if (req.user.perfil === 'SUPER_ADMIN') {
-      const { escolaId } = req.body;
       escolaIdFinal = escolaId || null; // SUPER_ADMIN pode ou não associar a uma escola
     } else {
       escolaIdFinal = req.user.escolaId;
@@ -20,7 +21,21 @@ exports.criarFuncionario = async (req, res) => {
     const funcionario = await db.Funcionario.create({
       nomeCompleto,
       nomeSocial,
-      escolaId: escolaIdFinal
+      escolaId: escolaIdFinal,
+      dataNascimento,
+      nacionalidade,
+      naturalidade,
+      estadoCivil,
+      genero,
+      cpf,
+      rg,
+      telefone,
+      email,
+      endereco,
+      cargo,
+      departamento,
+      dataAdmissao,
+      salario
     });
 
     res.status(201).json({ message: 'Funcionário criado com sucesso', funcionario });
@@ -66,6 +81,7 @@ exports.atualizarFuncionario = async (req, res) => {
     if (req.user.perfil === 'ADMIN_ESCOLA' && funcionario.escolaId !== req.user.escolaId) {
       return res.status(403).json({ error: 'Acesso negado a este funcionário' });
     }
+
     await funcionario.update(req.body);
     res.json({ message: 'Funcionário atualizado com sucesso', funcionario });
   } catch (error) {
@@ -81,6 +97,7 @@ exports.deletarFuncionario = async (req, res) => {
     if (req.user.perfil === 'ADMIN_ESCOLA' && funcionario.escolaId !== req.user.escolaId) {
       return res.status(403).json({ error: 'Acesso negado a este funcionário' });
     }
+
     await funcionario.destroy();
     res.json({ message: 'Funcionário removido com sucesso' });
   } catch (error) {

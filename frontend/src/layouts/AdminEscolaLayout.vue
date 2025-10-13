@@ -1,117 +1,60 @@
-<!-- frontend/src/layouts/AdminEscolaLayout.vue -->
 <template>
-  <div class="admin-escola-layout">
-    <Sidebar /> <!-- Componente da barra lateral -->
-    <div class="main-content">
-      <header>
-        <h1>ADMIN_ESCOLA DASHBOARD</h1>
-        <div class="header-actions">
-          <button class="toggle-btn" @click="toggleMode">
-            {{ darkMode ? '☀️' : '🌙' }}
-          </button>
-          <button class="logout-btn" @click="logout">Sair</button>
+  <div class="dashboard-container">
+    <nav class="sidebar">
+      <div class="sidebar-header">
+        <h1>Gestão <span>em</span> Dança</h1>
+      </div>
+      <ul class="menu">
+        <li :class="{ active: $route.path === '/escola' }">
+          <router-link to="/escola"><i class="fas fa-tachometer-alt"></i> Dashboard</router-link>
+        </li>
+        <li :class="{ active: $route.path.startsWith('/escola/alunos') }">
+          <router-link to="/escola/alunos"><i class="fas fa-users"></i> Alunos</router-link>
+        </li>
+        <li :class="{ active: $route.path.startsWith('/escola/turmas') }">
+          <router-link to="/escola/turmas"><i class="fas fa-calendar-alt"></i> Turmas e Agenda</router-link>
+        </li>
+        <li :class="{ active: $route.path.startsWith('/escola/matriculas') }">
+          <router-link to="/escola/matriculas"><i class="fas fa-user-plus"></i> Matrículas</router-link>
+        </li>
+        <li :class="{ active: $route.path.startsWith('/escola/professores') }">
+          <router-link to="/escola/professores"><i class="fas fa-chalkboard-teacher"></i> Professores</router-link>
+        </li>
+        <li :class="{ active: $route.path.startsWith('/escola/funcionarios') }">
+          <router-link to="/escola/funcionarios"><i class="fas fa-users-cog"></i> Funcionários</router-link>
+        </li>
+        <li :class="{ active: $route.path.startsWith('/escola/modalidades') }">
+          <router-link to="/escola/modalidades"><i class="fas fa-palette"></i> Modalidades</router-link>
+        </li>
+        <li :class="{ active: $route.path.startsWith('/escola/pagamentos') }">
+          <router-link to="/escola/pagamentos"><i class="fas fa-hand-holding-dollar"></i> Financeiro</router-link>
+        </li>
+      </ul>
+      <div class="sidebar-footer">
+        <router-link to="#"><i class="fas fa-cog"></i> Configurações</router-link>
+        <a href="#" @click.prevent="logout"><i class="fas fa-sign-out-alt"></i> Sair</a>
+      </div>
+    </nav>
+    <main class="main-content">
+      <header class="main-header">
+        <h2>Seja bem-vinda, {{ userName }}!</h2>
+        <div class="user-profile">
+          <img src="https://i.pravatar.cc/40" alt="Foto do Usuário" />
         </div>
       </header>
-      <main>
-        <slot></slot> <!-- Aqui vão os conteúdos específicos da página -->
-      </main>
-    </div>
+      <router-view></router-view>
+    </main>
   </div>
 </template>
 
-<script>
-import Sidebar from '../components/Sidebar.vue'
-import { ref } from 'vue'
-import { useRouter } from 'vue-router'
-
-export default {
-  name: 'AdminEscolaLayout',
-  components: { Sidebar },
-  setup() {
-    const darkMode = ref(true)
-    const router = useRouter()
-
-    const toggleMode = () => {
-      darkMode.value = !darkMode.value
-      document.body.classList.toggle('light')
-    }
-
-    const logout = () => {
-      // Remove token de autenticação
-      localStorage.removeItem('token')
-      // Redireciona para Login
-      router.push('/login')
-    }
-
-    return { darkMode, toggleMode, logout }
-  }
-}
+<script setup>
+import { ref } from 'vue';
+import { useRouter } from 'vue-router';
+const router = useRouter();
+const userName = ref('Ana');
+const logout = () => {
+  localStorage.removeItem('token');
+  localStorage.removeItem('role');
+  router.push('/login');
+};
 </script>
-
-<style scoped>
-.admin-escola-layout {
-  display: flex;
-  height: 100vh;
-}
-
-.main-content {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  overflow-y: auto;
-}
-
-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 20px;
-  background-color: #0d124a;
-  color: white;
-  border-bottom: 1px solid #444;
-}
-
-header h1 {
-  font-size: 24px;
-}
-
-.header-actions {
-  display: flex;
-  gap: 10px;
-}
-
-.toggle-btn,
-.logout-btn {
-  background: #141b5a;
-  color: white;
-  border: none;
-  padding: 8px 15px;
-  border-radius: 8px;
-  cursor: pointer;
-  transition: background 0.3s, transform 0.2s;
-}
-
-.toggle-btn:hover,
-.logout-btn:hover {
-  background: #1f2a7a;
-  transform: scale(1.05);
-}
-
-.logout-btn {
-  background: crimson;
-}
-
-.logout-btn:hover {
-  background: darkred;
-}
-
-body.light header {
-  background: #f4f4f4;
-  color: #222;
-}
-
-body.light .toggle-btn {
-  background: #ddd;
-  color: #222;
-}
-</style>

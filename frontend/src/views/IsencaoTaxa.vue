@@ -1,132 +1,148 @@
-<!-- frontend/src/views/IsencaoTaxa.vue -->
 <template>
-  <SuperAdminLayout>
-    <div class="isencao-page">
-      <h1>Gerenciar Isenção de Taxa</h1>
+  <div class="isencao-page">
+    <h1>Gerenciar Isenção de Taxa</h1>
 
-      <!-- Botão para abrir modal -->
-      <button @click="openModal">Conceder Isenção</button>
+    <button @click="openModal">Conceder Isenção</button>
 
-      <!-- Tabela de isenções -->
-      <Table 
-        :data="isencoes" 
-        :columns="columns" 
-        @edit="editIsencao" 
-        @delete="deleteIsencao" 
-      />
+    <Table :data="isencoes" :columns="columns" :actions="tableActions" @action="handleAction" />
 
-      <!-- Modal para cadastrar/editar isenção -->
-      <Modal v-if="isModalOpen" @close="closeModal">
-        <h2>{{ editMode ? 'Editar Isenção' : 'Nova Isenção' }}</h2>
-        <form @submit.prevent="submitForm">
-          <div>
-            <label>Escola:</label>
-            <input v-model="form.escola" placeholder="Nome da escola" required />
-          </div>
-          <div>
-            <label>Data de Início:</label>
-            <input type="date" v-model="form.dataInicio" required />
-          </div>
-          <div>
-            <label>Data de Fim:</label>
-            <input type="date" v-model="form.dataFim" required />
-          </div>
-          <button type="submit">Salvar</button>
-        </form>
-      </Modal>
-    </div>
-  </SuperAdminLayout>
-</template>
+    <Modal v-if="isModalOpen" @close="closeModal">
+      <h2>{{ editMode ? 'Editar Isenção' : 'Nova Isenção' }}</h2>
+      <form @submit.prevent="submitForm">
+        <div>
+          <label>Escola:</label>
+          <input v-model="form.escola" placeholder="Nome da escola" required />
+        </div>
+        <div>
+          <label>Data de Início:</label>
+          <input type="date" v-model="form.dataInicio" required />
+        </div>
+        <div>
+          <label>Data de Fim:</label>
+          <input type="date" v-model="form.dataFim" required />
+        </div>
+        <button type="submit">{{ editMode ? 'Atualizar' : 'Salvar' }}</button>
+      </form>
+    </Modal>
+
+    <p v-if="success" class="success">{{ success }}</p>
+    <p v-if="error" class="error">{{ error }}</p>
+  </div>
+  </template>
 
 <script>
-import SuperAdminLayout from '../layouts/SuperAdminLayout.vue'
+// A linha abaixo que importava o SuperAdminLayout foi REMOVIDA
+// import SuperAdminLayout from '../layouts/SuperAdminLayout.vue'
 import Table from '../components/Table.vue'
 import Modal from '../components/Modal.vue'
 import { ref, onMounted } from 'vue'
-import axios from 'axios'
+import api from '../api/api.js' // 🔹 Usando nosso api.js
 
 export default {
   name: 'IsencaoTaxa',
-  components: { SuperAdminLayout, Table, Modal },
+  // O 'SuperAdminLayout' foi REMOVIDO da lista de componentes abaixo
+  components: { Table, Modal },
   setup() {
     const isencoes = ref([])
     const columns = ['Escola', 'Data de Início', 'Data de Fim']
+    const tableActions = ['edit', 'delete']
 
     const isModalOpen = ref(false)
     const editMode = ref(false)
     const form = ref({ id: null, escola: '', dataInicio: '', dataFim: '' })
 
-    const token = localStorage.getItem('token')
-    const config = { headers: { Authorization: `Bearer ${token}` } }
+    const success = ref('')
+    const error = ref('')
 
-    // Carregar isenções
-    const fetchIsencoes = async () => {
+    // ==============================
+    // API - Buscar todas as isenções
+    // ==============================
+    async function fetchIsencoes() {
       try {
-        const response = await axios.get('http://localhost:3000/api/isencoes', config)
+        const response = await api.get('/isencaoTaxa')
         isencoes.value = response.data
       } catch (err) {
-        console.error('Erro ao buscar isenções:', err)
+        error.value = 'Erro ao carregar isenções.'
       }
     }
 
-    // Abrir modal
-    function openModal() {
+    // ==============================
+    // Abrir Modal
+    // ==============================
+    function openModal(item = null) {
       isModalOpen.value = true
-      editMode.value = false
-      form.value = { id: null, escola: '', dataInicio: '', dataFim: '' }
+      if (item) {
+        editMode.value = true
+        form.value = { ...item }
+      } else {
+        editMode.value = false
+        form.value = { id: null, escola: '', dataInicio: '', dataFim: '' }
+      }
     }
 
-    // Fechar modal
     function closeModal() {
       isModalOpen.value = false
     }
 
-    // Editar isenção
-    function editIsencao(isencao) {
-      editMode.value = true
-      isModalOpen.value = true
-      form.value = { ...isencao }
-    }
-
-    // Excluir isenção
-    const deleteIsencao = async (isencao) => {
-      if (!confirm(`Deseja realmente excluir a isenção da escola ${isencao.escola}?`)) return
-      try {
-        await axios.delete(`http://localhost:3000/api/isencoes/${isencao.id}`, config)
-        fetchIsencoes()
-      } catch (err) {
-        console.error('Erro ao deletar isenção:', err)
-      }
-    }
-
-    // Submeter formulário
-    const submitForm = async () => {
+    // ==============================
+    // Criar ou atualizar isenção
+    // ==============================
+    async function submitForm() {
       try {
         if (editMode.value) {
-          await axios.put(`http://localhost:3000/api/isencoes/${form.value.id}`, form.value, config)
+          await api.put(`/isencaoTaxa/${form.value.id}`, form.value)
+          success.value = 'Isenção atualizada com sucesso!'
         } else {
-          await axios.post('http://localhost:3000/api/isencoes', form.value, config)
+          await api.post('/isencaoTaxa', form.value)
+          success.value = 'Isenção criada com sucesso!'
         }
         closeModal()
         fetchIsencoes()
       } catch (err) {
-        console.error('Erro ao salvar isenção:', err)
+        error.value = err.response?.data?.error || 'Erro ao salvar isenção.'
       }
     }
 
-    onMounted(() => fetchIsencoes())
+    // ==============================
+    // Excluir isenção
+    // ==============================
+    async function deleteIsencao(id) {
+      if (confirm('Tem certeza que deseja excluir esta isenção?')) {
+        try {
+          await api.delete(`/isencaoTaxa/${id}`)
+          success.value = 'Isenção removida com sucesso!'
+          fetchIsencoes()
+        } catch (err) {
+          error.value = err.response?.data?.error || 'Erro ao excluir isenção.'
+        }
+      }
+    }
+
+    // ==============================
+    // Ações da tabela
+    // ==============================
+    function handleAction(action, item) {
+      if (action === 'edit') openModal(item)
+      if (action === 'delete') deleteIsencao(item.id)
+    }
+
+    onMounted(() => {
+      fetchIsencoes()
+    })
 
     return {
       isencoes,
       columns,
+      tableActions,
       isModalOpen,
       editMode,
       form,
+      success,
+      error,
       openModal,
       closeModal,
       submitForm,
-      editIsencao,
-      deleteIsencao
+      handleAction
     }
   }
 }
@@ -149,5 +165,15 @@ button {
 
 button:hover {
   background-color: #2d8a4e;
+}
+
+.success {
+  color: green;
+  margin-top: 10px;
+}
+
+.error {
+  color: red;
+  margin-top: 10px;
 }
 </style>

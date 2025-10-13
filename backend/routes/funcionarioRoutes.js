@@ -1,7 +1,11 @@
+// backend/routes/funcionarioRoutes.js
 const express = require('express');
 const router = express.Router();
 const controller = require('../controllers/funcionarioController');
 const authMiddleware = require('../middleware/authMiddleware');
+
+// Testa se o controller foi carregado
+console.log('Controller Funcionario:', controller);
 
 // Criar um novo funcionário
 router.post('/', authMiddleware, controller.criarFuncionario);

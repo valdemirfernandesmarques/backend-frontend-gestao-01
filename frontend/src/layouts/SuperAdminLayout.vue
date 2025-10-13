@@ -1,114 +1,66 @@
-<!-- frontend/src/layouts/SuperAdminLayout.vue -->
 <template>
-  <div class="super-admin-layout">
-    <SidebarSuperAdmin /> <!-- Componente da barra lateral exclusiva do SUPER_ADMIN -->
-    <div class="main-content">
-      <header>
-        <h1>SUPER ADMIN DASHBOARD</h1>
-        <div class="header-actions">
-          <button class="toggle-btn" @click="toggleMode">
-            {{ darkMode ? '☀️' : '🌙' }}
-          </button>
-          <button class="logout-btn" @click="logout">Sair</button>
+  <div class="dashboard-container">
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <h1>Gestão <span>em</span> Dança</h1>
+      </div>
+
+      <ul class="menu">
+        <li :class="{ active: $route.path.endsWith('/dashboard') }">
+          <router-link to="/super/dashboard"><i class="fas fa-tachometer-alt"></i> Dashboard</router-link>
+        </li>
+        <li :class="{ active: $route.path.includes('/alunos') }">
+          <router-link to="/super/alunos"><i class="fas fa-users"></i> Alunos</router-link>
+        </li>
+        <li :class="{ active: $route.path.includes('/turmas') }">
+          <router-link to="/super/turmas"><i class="fas fa-calendar-alt"></i> Turmas e Agenda</router-link>
+        </li>
+        <li :class="{ active: $route.path.includes('/financeiro') }">
+          <router-link to="/super/financeiro"><i class="fas fa-hand-holding-dollar"></i> Financeiro</router-link>
+        </li>
+        <li :class="{ active: $route.path.includes('/professores') }">
+          <router-link to="/super/professores"><i class="fas fa-chalkboard-teacher"></i> Professores</router-link>
+        </li>
+        <li :class="{ active: $route.path.includes('/comunicacao') }">
+          <router-link to="/super/comunicacao"><i class="fas fa-bullhorn"></i> Comunicação</router-link>
+        </li>
+        <li :class="{ active: $route.path.includes('/relatorios') }">
+          <router-link to="/super/relatorios"><i class="fas fa-chart-pie"></i> Relatórios</router-link>
+        </li>
+      </ul>
+
+      <div class="sidebar-footer">
+        <router-link to="/super/configuracoes"><i class="fas fa-cog"></i> Configurações</router-link>
+        <a href="#" @click.prevent="logout"><i class="fas fa-sign-out-alt"></i> Sair</a>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <header class="main-header">
+        <h2>Seja bem-vindo, SUPER_ADMIN!</h2>
+        <div class="user-profile">
+          <img src="https://i.pravatar.cc/40" alt="Foto do Usuário">
         </div>
       </header>
-      <main>
-        <slot></slot> <!-- Conteúdo específico de cada página do SUPER_ADMIN -->
-      </main>
-    </div>
+
+      <router-view></router-view>
+    </main>
   </div>
 </template>
 
-<script>
-import { ref } from 'vue'
-import { useRouter } from 'vue-router'
-import SidebarSuperAdmin from '../components/SidebarSuperAdmin.vue'
+<script setup>
+import { useRouter } from 'vue-router';
 
-export default {
-  name: 'SuperAdminLayout',
-  components: { SidebarSuperAdmin },
-  setup() {
-    const darkMode = ref(true)
-    const router = useRouter()
+const router = useRouter();
 
-    const toggleMode = () => {
-      darkMode.value = !darkMode.value
-      document.body.classList.toggle('light')
-    }
-
-    const logout = () => {
-      localStorage.removeItem('token')
-      router.push('/login')
-    }
-
-    return { darkMode, toggleMode, logout }
-  }
-}
+const logout = () => {
+  localStorage.removeItem("token");
+  localStorage.removeItem("role");
+  router.push("/login");
+};
 </script>
 
 <style scoped>
-.super-admin-layout {
-  display: flex;
-  height: 100vh;
-}
-
-.main-content {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  overflow-y: auto;
-}
-
-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 20px;
-  background-color: #0d124a;
-  color: white;
-  border-bottom: 1px solid #444;
-}
-
-header h1 {
-  font-size: 24px;
-}
-
-.header-actions {
-  display: flex;
-  gap: 10px;
-}
-
-.toggle-btn,
-.logout-btn {
-  background: #141b5a;
-  color: white;
-  border: none;
-  padding: 8px 15px;
-  border-radius: 8px;
-  cursor: pointer;
-  transition: background 0.3s, transform 0.2s;
-}
-
-.toggle-btn:hover,
-.logout-btn:hover {
-  transform: scale(1.05);
-}
-
-.logout-btn {
-  background: crimson;
-}
-
-.logout-btn:hover {
-  background: darkred;
-}
-
-body.light header {
-  background: #f4f4f4;
-  color: #222;
-}
-
-body.light .toggle-btn {
-  background: #ddd;
-  color: #222;
-}
+/* Estilos que são EXCLUSIVOS e se aplicam APENAS a este componente podem ficar aqui.
+   Estilos de layout geral (fundo, cores, menu) devem ficar no arquivo CSS global. */
 </style>

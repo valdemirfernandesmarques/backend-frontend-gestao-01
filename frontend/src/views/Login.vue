@@ -1,161 +1,122 @@
 <template>
   <div class="login-page">
     <div class="login-box">
-      <h1>Sistema de Gestão de Escolas de Dança</h1>
-      <form @submit.prevent="login">
+      <h1>Gestão em Dança</h1>
+
+      <form @submit.prevent="handleLogin">
         <div class="form-group">
           <label for="email">E-mail</label>
-          <input type="email" id="email" v-model="email" required />
+          <input
+            type="email"
+            id="email"
+            v-model="email"
+            required
+            placeholder="Digite seu e-mail"
+          />
         </div>
 
         <div class="form-group">
-          <label for="password">Senha</label>
-          <input type="password" id="password" v-model="password" required />
+          <label for="senha">Senha</label>
+          <input
+            type="password"
+            id="senha"
+            v-model="password"
+            required
+            placeholder="Digite sua senha"
+          />
         </div>
 
         <button type="submit" :disabled="loading">
-          {{ loading ? 'Entrando...' : 'Entrar' }}
+          {{ loading ? "Entrando..." : "Entrar" }}
         </button>
+
+        <p class="error" v-if="error">{{ error }}</p>
+        <router-link to="/recuperar-senha" class="forgot">
+          Esqueci minha senha
+        </router-link>
       </form>
-
-      <p v-if="error" class="error">{{ error }}</p>
-
-      <router-link to="/recuperar-senha" class="forgot">
-        Esqueci minha senha
-      </router-link>
     </div>
   </div>
 </template>
 
-<script>
-import { ref } from 'vue'
-import axios from 'axios'
-import { useRouter } from 'vue-router'
+<script setup>
+import { ref } from 'vue';
+import { useRouter } from 'vue-router';
+import api from '../api/api.js';
 
-export default {
-  name: 'Login',
-  setup() {
-    const email = ref('')
-    const password = ref('')
-    const error = ref('')
-    const loading = ref(false)
-    const router = useRouter()
+const email = ref('');
+const password = ref('');
+const error = ref('');
+const loading = ref(false);
+const router = useRouter();
 
-    async function login() {
-      error.value = ''
-      loading.value = true
+const handleLogin = async () => {
+  loading.value = true;
+  error.value = '';
 
-      try {
-        const response = await axios.post('http://localhost:3000/auth/login', {
-          email: email.value,
-          password: password.value
-        })
+  try {
+    const response = await api.post("/auth/login", {
+      email: email.value,
+      password: password.value,
+    });
 
-        const { token, message } = response.data
+    const { token } = response.data;
 
-        // Aqui vamos buscar o perfil do usuário decodificando o token
-        const payload = JSON.parse(atob(token.split('.')[1]))
-        const role = payload.perfil
-
-        // Salva no localStorage
-        localStorage.setItem('token', token)
-        localStorage.setItem('role', role)
-
-        // Redireciona conforme o perfil
-        if (role === 'SUPER_ADMIN') {
-          router.push('/isencao-taxa') // ou a página inicial do SUPER_ADMIN
-        } else if (role === 'ADMIN_ESCOLA') {
-          router.push('/escola')
-        } else {
-          error.value = 'Perfil de usuário não reconhecido.'
-        }
-      } catch (err) {
-        error.value = err.response?.data?.error || 'Erro ao fazer login.'
-      } finally {
-        loading.value = false
-      }
+    if (!token) {
+      error.value = "Token não recebido do servidor.";
+      loading.value = false;
+      return;
     }
 
-    return { email, password, error, loading, login }
+    // Decodifica o payload do JWT para extrair as informações do usuário
+    const payload = JSON.parse(atob(token.split(".")[1]));
+
+    // Limpa o localStorage antes de salvar novos dados
+    localStorage.clear();
+
+    // Armazena as informações no localStorage
+    localStorage.setItem("token", token);
+    localStorage.setItem("role", payload.perfil);
+    
+    // 👇 AJUSTE CRÍTICO: SALVANDO O ESCOLA ID DE DENTRO DO TOKEN 👇
+    if (payload.escolaId) {
+      localStorage.setItem("escolaId", payload.escolaId);
+    }
+
+    // Redireciona conforme o perfil do usuário
+    if (payload.perfil === "SUPER_ADMIN") {
+      router.push("/super");
+    } else if (payload.perfil === "ADMIN_ESCOLA") {
+      router.push("/escola");
+    } else {
+      error.value = "Perfil não autorizado para acesso.";
+    }
+
+  } catch (err) {
+    console.error("Erro no login:", err);
+    if (err.response?.data?.error) {
+      error.value = err.response.data.error;
+    } else {
+      error.value = "E-mail ou senha incorretos. Tente novamente.";
+    }
+  } finally {
+    loading.value = false;
   }
-}
+};
 </script>
 
 <style scoped>
-.login-page {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 100vh;
-  background: #f0f2f5;
-}
-
-.login-box {
-  background: white;
-  padding: 30px;
-  border-radius: 12px;
-  box-shadow: 0px 4px 8px rgba(0,0,0,0.1);
-  width: 350px;
-  text-align: center;
-}
-
-h1 {
-  font-size: 20px;
-  margin-bottom: 20px;
-  color: #333;
-}
-
-.form-group {
-  text-align: left;
-  margin-bottom: 15px;
-}
-
-label {
-  font-size: 14px;
-  color: #555;
-}
-
-input {
-  width: 100%;
-  padding: 10px;
-  margin-top: 5px;
-  border: 1px solid #ddd;
-  border-radius: 8px;
-  outline: none;
-}
-
-button {
-  width: 100%;
-  padding: 12px;
-  background-color: dodgerblue;
-  color: white;
-  border: none;
-  border-radius: 8px;
-  cursor: pointer;
-  margin-top: 10px;
-  font-size: 16px;
-}
-
-button:disabled {
-  background-color: #7aaee8;
-  cursor: not-allowed;
-}
-
-button:hover:not(:disabled) {
-  background-color: #1a75d1;
-}
-
-.error {
-  margin-top: 10px;
-  color: red;
-  font-size: 14px;
-}
-
-.forgot {
-  display: block;
-  margin-top: 15px;
-  font-size: 14px;
-  color: #1a75d1;
-  text-decoration: none;
-}
+/* Seu CSS aqui, sem alterações */
+.login-page { display: flex; justify-content: center; align-items: center; height: 100vh; background-color: #181529; font-family: 'Poppins', sans-serif; }
+.login-box { background: #2c2c3e; padding: 2.5rem; border-radius: 12px; box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3); width: 350px; text-align: center; }
+h1 { font-family: 'Great Vibes', cursive; color: #ff3c78; margin-bottom: 1.5rem; font-size: 28px; }
+.form-group { text-align: left; margin-bottom: 1rem; }
+label { font-size: 14px; color: #fff; }
+input { width: 100%; padding: 10px; margin-top: 5px; border: 1px solid #555; border-radius: 8px; outline: none; background-color: #1f1f1f; color: #fff; }
+input:focus { border-color: #ff3c78; }
+button { width: 100%; padding: 12px; background-color: #ff3c78; color: white; border: none; border-radius: 8px; cursor: pointer; font-size: 16px; margin-top: 10px; transition: 0.3s; }
+button:hover:not(:disabled) { background-color: #e83266; }
+button:disabled { background-color: #ff7eb3; cursor: not-allowed; }
+.error { margin-top: 10px; color: #ff6b81; font-size: 14px; }
+.forgot { display: block; margin-top: 15px; font-size: 14px; color: #ff3c78; text-decoration: none; }
 </style>
